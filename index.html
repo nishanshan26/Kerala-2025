@@ -1,0 +1,254 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;background:#101a1e;color:#eaf3f0;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1d3a3a,#0c1518);padding:20px;z-index:20;text-align:center}
+.screen h1{font-size:38px;margin:0 0 6px}.screen p{opacity:.75;margin:0 0 22px}
+input[type=text]{width:100%;max-width:320px;padding:14px;border-radius:12px;border:1px solid #3d6b63;background:#162a2c;color:#fff;font-size:17px;user-select:text;touch-action:auto}
+.btn{background:var(--ac,#f5c98a);color:#241a0a;border:0;border-radius:12px;padding:13px 22px;font-size:16px;font-weight:700;margin-top:12px;cursor:pointer}
+.btn.sec{background:#1d3a38;color:#eaf3f0;border:1px solid #3d6b63}
+#top{position:fixed;top:0;left:0;right:0;height:56px;background:#101a1e;display:flex;align-items:center;gap:8px;padding:0 10px;z-index:10;border-bottom:1px solid #2a3f40}
+#top .logo{width:30px;height:30px;border-radius:8px;background:#2b211c;display:flex;align-items:center;justify-content:center;color:var(--ac)}
+#title{font-weight:700;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{background:#1d3a38;border:1px solid #3d6b63;color:#eaf3f0;border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px}
+.tb.a{background:var(--ac,#f5c98a);color:#241a0a;border:0}
+.chip{position:fixed;z-index:9;background:#14262ad9;border:1px solid #2c4a4a;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600}
+#online{top:66px;left:10px}
+#stats{top:104px;left:10px;width:170px}
+.bar{height:10px;background:#0b1416;border-radius:6px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#3ecf6e;width:100%}
+#mm{position:fixed;top:66px;right:10px;z-index:9;width:112px;background:#14262ad9;border:1px solid #2c4a4a;border-radius:12px;overflow:hidden;text-align:center;font-size:12px}
+#mm canvas{display:block;width:112px;height:112px}
+#joy{position:fixed;left:22px;bottom:34px;width:130px;height:130px;border-radius:50%;background:#2c4b4488;border:2px solid #4a8a78;z-index:9}
+#knob{position:absolute;width:56px;height:56px;border-radius:50%;background:#b9e5cf;left:37px;top:37px}
+.rb{position:fixed;z-index:9;border-radius:50%;width:74px;height:74px;background:#173533;border:2px solid #4a8a78;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+#act{right:20px;bottom:130px;background:var(--ac,#f5c98a);color:#241a0a;border:0;width:auto;border-radius:30px;padding:0 18px;height:52px;max-width:60vw}
+#brake{right:20px;bottom:34px}#exitcar{right:20px;bottom:116px;background:var(--ac,#f5c98a);color:#241a0a;border:0}
+#modal{position:fixed;inset:0;background:#000a;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px}
+#mbox{background:#14262a;border:1px solid #2c4a4a;border-radius:18px;padding:18px;max-width:430px;width:100%;max-height:88vh;overflow:auto;touch-action:pan-y}
+#mbox h2{margin:0 0 10px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #263f40}
+.row small{opacity:.7;display:block}.sw{display:inline-block;width:38px;height:38px;border-radius:50%;margin:4px;border:3px solid transparent}.sw.on{border-color:#fff}
+.toast{position:fixed;left:50%;top:120px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;z-index:40;font-weight:600;text-align:center;max-width:80vw}
+.idc{background:linear-gradient(135deg,#0f5c3a,#174d6e);border-radius:14px;padding:14px;display:flex;gap:12px}
+.idc img,.idc .ph{width:90px;height:110px;object-fit:cover;border-radius:8px;background:#0006;display:flex;align-items:center;justify-content:center;font-size:11px}
+.idc div{font-size:13px;line-height:1.6;text-align:left}
+#pv{width:240px;height:260px;border-radius:16px;background:#0c1518}
+.qty button{width:30px;height:30px;border-radius:8px;border:1px solid #3d6b63;background:#1d3a38;color:#fff;font-size:18px}
+</style></head><body>
+<canvas id="cv"></canvas>
+
+<div id="login" class="screen">
+  <h1 id="gname">Game</h1><p id="gtag"></p>
+  <input id="nick" type="text" maxlength="16" placeholder="Nickname" autocomplete="off">
+  <button class="btn" id="loginBtn">Login</button>
+</div>
+
+<div id="create" class="screen hidden">
+  <h2 style="margin:0 0 10px">Create your character</h2>
+  <canvas id="pv" width="480" height="520"></canvas>
+  <div style="margin-top:10px"><button class="btn sec" id="gm">Male</button> <button class="btn sec" id="gf">Female</button></div>
+  <div style="margin-top:6px">Skin <span id="skins"></span></div>
+  <div>Dress <span id="shirts"></span></div>
+  <button class="btn" id="createBtn">Enter World</button>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="top"><div class="logo">◆</div><div id="title">Game</div><button class="tb a" id="home">Find My Home</button><button class="tb" id="menu">Menu</button></div>
+  <div class="chip" id="online">● 0 online</div>
+  <div class="chip" id="stats"><div>❤ <span id="hpn">100</span> &nbsp; ₹ <span id="cashn">0</span></div><div class="bar"><i id="hpb"></i></div></div>
+  <div id="mm"><canvas id="mmc" width="224" height="224"></canvas>Minimap</div>
+  <div id="joy"><div id="knob"></div></div>
+  <div class="rb" id="act">Action</div>
+  <div class="rb" id="brake">Brake</div>
+  <div class="rb" id="exitcar">⎋</div>
+</div>
+<div id="modal" class="hidden"><div id="mbox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const api=(p,b)=>fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}).then(r=>r.json());
+let W,me,token=localStorage.t||'',owners={},ownersKey='',others={},started=false;
+const SKINS=['#f6d2b0','#e0ac69','#c68642','#8d5524','#5c3a1e'],SHIRTS=['#3b82f6','#e11d48','#16a34a','#f59e0b','#8b5cf6','#f8fafc','#111827'];
+function toast(t,ms=2200){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),ms)}
+function modal(html){$('#mbox').innerHTML=html+'<div style="text-align:center"><button class="btn sec" onclick="closeModal()">Close</button></div>';$('#modal').classList.remove('hidden')}
+function closeModal(){$('#modal').classList.add('hidden')}window.closeModal=closeModal;
+
+/* ---------- character builder ---------- */
+function bx(G,w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);G.add(m);return m}
+function makeChar(g,skin,shirt,opt={}){const G=new THREE.Group(),f=g==='female';
+  const pants=opt.pants||(f?'#374151':'#4b3f2a');
+  bx(G,.22,.8,.26,pants,-.13,.4,0);bx(G,.22,.8,.26,pants,.13,.4,0);          // legs
+  bx(G,f?.5:.6,.7,.32,shirt,0,1.15,0);                                         // body (clothes cover the body)
+  for(const s of[-1,1]){bx(G,.18,.28,.2,shirt,s*(f?.34:.39),1.35,0);bx(G,.15,.42,.17,skin,s*(f?.34:.39),1.0,0)} // sleeves + skin arms
+  bx(G,.14,.12,.14,skin,0,1.55,0);bx(G,.36,.36,.36,skin,0,1.78,0);              // neck + head
+  const hair=opt.hair||(f?'#1b1208':'#2b1a0c');bx(G,.4,.14,.4,hair,0,2.0,0);
+  if(f){bx(G,.4,.5,.1,hair,0,1.78,-.2);bx(G,.08,.4,.3,hair,-.2,1.8,-.02);bx(G,.08,.4,.3,hair,.2,1.8,-.02)}else bx(G,.4,.2,.1,hair,0,1.9,-.18);
+  bx(G,.05,.05,.02,'#111',-.08,1.8,.19);bx(G,.05,.05,.02,'#111',.08,1.8,.19);
+  return G}
+function tag(text,color='#fff',size=64){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.font='bold '+size*0.7+'px system-ui';const w=Math.min(500,x.measureText(text).width+36);x.fillStyle='#10242bdd';const L=256-w/2;x.beginPath();x.roundRect?x.roundRect(L,14,w,68,16):x.rect(L,14,w,68);x.fill();x.strokeStyle='#3d6b63';x.stroke();x.fillStyle=color;x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,49);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(3.4,.64,1);s.renderOrder=10;return s}
+function makeCar(color){const G=new THREE.Group();bx(G,2,.7,4,color,0,.7,0);bx(G,1.8,.65,2.1,color,0,1.35,-.2);bx(G,1.7,.45,1.7,'#1a2830',0,1.4,-.2);bx(G,1.6,.3,.2,'#222',0,.6,2.05);
+  for(const[x,z]of[[-1,1.3],[1,1.3],[-1,-1.3],[1,-1.3]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,12),new THREE.MeshLambertMaterial({color:'#111'}));w.rotation.z=Math.PI/2;w.position.set(x,.42,z);G.add(w)}return G}
+
+/* ---------- login & creation ---------- */
+let cg='male',cs=SKINS[1],csh=SHIRTS[0],pvR,pvS,pvC,pvM;
+async function init(){W=await api('world');document.title=W.config.gameName;$('#gname').textContent=W.config.gameName;$('#gtag').textContent=W.config.tagline;$('#title').textContent=W.config.gameName;
+  document.documentElement.style.setProperty('--ac',W.config.accent);$('#nick').value=localStorage.n||''}
+init();
+$('#loginBtn').onclick=async()=>{const n=$('#nick').value.trim();const r=await api('login',{nick:n,token:localStorage.n&&localStorage.n.toLowerCase()===n.toLowerCase()?token:''});
+  if(r.err)return alert(r.err);token=r.token;localStorage.t=token;localStorage.n=r.user.nick;me=r.user;$('#login').classList.add('hidden');
+  if(!me.gender){$('#create').classList.remove('hidden');startPreview()}else start()};
+function startPreview(){const cv=$('#pv');pvR=new THREE.WebGLRenderer({canvas:cv,antialias:true});pvR.setSize(240,260,false);pvS=new THREE.Scene();pvS.background=new THREE.Color('#0c1518');pvC=new THREE.PerspectiveCamera(35,240/260,.1,50);pvC.position.set(0,1.3,5.2);pvC.lookAt(0,1.05,0);
+  pvS.add(new THREE.HemisphereLight('#fff','#556',1.1));const l=new THREE.DirectionalLight('#fff',.6);l.position.set(2,4,4);pvS.add(l);
+  $('#skins').innerHTML=SKINS.map(c=>`<span class="sw" data-c="${c}" style="background:${c}"></span>`).join('');$('#shirts').innerHTML=SHIRTS.map(c=>`<span class="sw" data-c="${c}" style="background:${c}"></span>`).join('');
+  $('#skins').onclick=e=>{if(e.target.dataset.c){cs=e.target.dataset.c;rebuild()}};$('#shirts').onclick=e=>{if(e.target.dataset.c){csh=e.target.dataset.c;rebuild()}};
+  $('#gm').onclick=()=>{cg='male';rebuild()};$('#gf').onclick=()=>{cg='female';rebuild()};rebuild();
+  (function loop(){if(!$('#create').classList.contains('hidden')){if(pvM)pvM.rotation.y+=.02;pvR.render(pvS,pvC);requestAnimationFrame(loop)}})()}
+function rebuild(){if(pvM)pvS.remove(pvM);pvM=makeChar(cg,cs,csh);pvS.add(pvM);document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.c===cs||s.dataset.c===csh));$('#gm').style.outline=cg=='male'?'2px solid #fff':'';$('#gf').style.outline=cg=='female'?'2px solid #fff':''}
+$('#createBtn').onclick=async()=>{const r=await api('character',{token,gender:cg,skin:cs,shirt:csh});me=r.user;$('#create').classList.add('hidden');start()};
+
+/* ---------- 3D world ---------- */
+let R,S,CAM,player,carMesh,inCar=null,camYaw=0,camPitch=.35,px=0,pz=8,py=0,pvy=0,face=0,vel=0,heading=0,ownedCarId='';
+let inHouse='',savedPos=null,colliders=[],houseG,houseColl=[],ents=[],jx=0,jy=0,keys={},brake=false,hp=100,lastTick=0;
+const mapObjs=[];
+const COL={hospital:'#e8eef2',police:'#3b5b9d',food:'#d9822b',restaurant:'#8d2b4b',garage:'#444b55',jobs:'#2e8b57'};
+const ICON={hospital:'🏥',police:'🚓',food:'🍛',restaurant:'⭐',garage:'🚗',jobs:'💼'};
+function start(){if(started)return;started=true;$('#hud').classList.remove('hidden');
+  R=new THREE.WebGLRenderer({canvas:$('#cv'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+  S=new THREE.Scene();S.background=new THREE.Color('#9fc4dd');S.fog=new THREE.Fog('#9fc4dd',80,320);
+  CAM=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,600);
+  S.add(new THREE.HemisphereLight('#fff','#6a7a55',1.0));const sun=new THREE.DirectionalLight('#fff',.8);sun.position.set(80,120,40);S.add(sun);
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:'#4f7a38'}));gr.rotation.x=-Math.PI/2;S.add(gr);
+  const rm=new THREE.MeshLambertMaterial({color:'#2d3236'});for(let i=-240;i<=240;i+=60){const a=new THREE.Mesh(new THREE.PlaneGeometry(10,500),rm);a.rotation.x=-Math.PI/2;a.position.set(i,.03,0);S.add(a);const b=new THREE.Mesh(new THREE.PlaneGeometry(500,10),rm);b.rotation.x=-Math.PI/2;b.position.set(0,.03,i);S.add(b)}
+  for(let i=0;i<160;i++){const x=(Math.random()-.5)*480,z=(Math.random()-.5)*480;if(Math.abs((x+30)%60)<7||Math.abs((z+30)%60)<7)continue;if(Math.abs(((x%60)+60)%60-30)<22&&Math.abs(((z%60)+60)%60-30)<10)continue;const t=new THREE.Group();bx(t,.5,3,.5,'#6b4a2b',0,1.5,0);bx(t,2.6,2.2,2.6,'#2f7d32',0,3.8,0);t.position.set(x,0,z);S.add(t)}
+  // special buildings
+  W.specials.forEach(sp=>{const g=new THREE.Group(),w=16,d=12,h=8;bx(g,w,h,d,COL[sp.type]||'#888',0,h/2,0);bx(g,w+1,.8,d+1,'#222',0,h+.4,0);bx(g,3,4,.3,'#1a1a1a',0,2,d/2+.05);
+    const t=tag((ICON[sp.type]||'')+' '+sp.name,'#f5c98a');t.position.set(0,h+3,0);t.scale.set(7,1.3,1);g.add(t);g.position.set(sp.x,0,sp.z);S.add(g);colliders.push({x1:sp.x-w/2,x2:sp.x+w/2,z1:sp.z-d/2,z2:sp.z+d/2});
+    const npcs={hospital:[['Doctor','#ffffff']],police:[['Police','#1e3a8a'],['Police','#1e3a8a']],food:[['Staff','#d97706']],restaurant:[['Staff','#7f1d1d'],['Waiter','#111827']],garage:[['Dealer','#374151']],jobs:[['Officer','#065f46']]}[sp.type]||[];
+    npcs.forEach((n,i)=>{const c=makeChar(i%2?'female':'male','#d9a066',n[1],{pants:n[1]=='#ffffff'?'#e5e7eb':'#1f2937'});c.position.set(sp.x-3+i*3,0,sp.z+d/2+2);c.rotation.y=0;const l=tag(n[0]);l.position.set(0,2.6,0);l.scale.set(2,.38,1);c.add(l);S.add(c)});
+    if(sp.type==='hospital'){bx(g,5,1.2,.3,'#e11d48',0,h-1.5,d/2+.1)}});
+  houseG=new THREE.Group();S.add(houseG);buildInterior();
+  player=makeChar(me.gender,me.skin,me.shirt);S.add(player);const myTag=tag(me.nick,'#9fe3ff');myTag.position.set(0,2.7,0);myTag.scale.set(2.2,.42,1);player.add(myTag);
+  px=0;pz=8;hp=me.hp>0?me.hp:50;updHud();
+  bindInput();requestAnimationFrame(loop);setInterval(net,250);net();
+  window.onresize=()=>{R.setSize(innerWidth,innerHeight);CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix()};
+  if(me.instaStatus==='none')instaModal();
+  bindUI()}
+
+function buildHouses(){houseG.clear();houseColl=[];W.plots.forEach(p=>{const o=owners[p.id];
+  if(!o){bx(houseG,12,.1,12,'#6e8f4f',p.x,.06,p.z);return}
+  const g=new THREE.Group();const cols=['#e8d9b8','#d6a99a','#a9c4d6','#c9d6a0'];const c=cols[(p.id.length+o.nick.length)%4];
+  bx(g,10,6,9,c,0,3,0);bx(g,11,.8,10,'#8a3b2d',0,6.4,0);bx(g,2.2,3.4,.3,'#3a2415',0,1.7,4.55);bx(g,1.6,1.4,.3,'#9fd3ee',-3.4,3,4.55);bx(g,1.6,1.4,.3,'#9fd3ee',3.4,3,4.55);
+  const t=tag('🏠 '+o.nick,'#ffd98a');t.position.set(0,9,0);t.scale.set(6,1.1,1);g.add(t);if(o.insta){const t2=tag('@'+o.insta,'#d7a7ff');t2.position.set(0,7.9,0);t2.scale.set(5,.9,1);g.add(t2)}
+  g.position.set(p.x,0,p.z);houseG.add(g);houseColl.push({x1:p.x-5,x2:p.x+5,z1:p.z-4.5,z2:p.z+4.5})})}
+let interiorG;function buildInterior(){interiorG=new THREE.Group();interiorG.position.set(5000,0,0);bx(interiorG,14,.2,14,'#b88a5a',0,0,0);bx(interiorG,14,6,.3,'#efe6d2',0,3,-7);bx(interiorG,.3,6,14,'#efe6d2',-7,3,0);bx(interiorG,.3,6,14,'#efe6d2',7,3,0);bx(interiorG,14,.3,14,'#fff6',0,6.1,0).material.transparent=true;
+  bx(interiorG,3,.8,4.5,'#e0e7ff',-4.5,.5,-4.5);bx(interiorG,3,1.2,.4,'#7c5a3a',-4.5,1,-6.8);bx(interiorG,3,.2,2,'#2f4f7a',4,1.2,-3);bx(interiorG,.3,1.2,.3,'#555',3,.7,-3);bx(interiorG,4,1.5,1.2,'#444',4,.8,-6.2);bx(interiorG,2,1.8,.3,'#9fd3ee',5,3.5,-6.8);
+  bx(interiorG,2.4,.1,1.2,'#7a1d1d',0,.12,6);interiorG.visible=false;S.add(interiorG)}
+function enterHouse(pid){savedPos={x:px,z:pz};inHouse=pid;interiorG.visible=true;houseG.visible=false;px=5000;pz=4;toast('Welcome home 🏠')}
+function exitHouse(){inHouse='';interiorG.visible=false;houseG.visible=true;px=savedPos.x;pz=savedPos.z+0}
+
+/* ---------- input ---------- */
+function bindInput(){
+  const joy=$('#joy'),knob=$('#knob');let jid=null;const R_=65;
+  const mv=e=>{const r=joy.getBoundingClientRect(),cx=r.left+65,cy=r.top+65;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy);if(l>R_*.8){dx*=R_*.8/l;dy*=R_*.8/l}knob.style.left=(37+dx)+'px';knob.style.top=(37+dy)+'px';jx=dx/(R_*.8);jy=-dy/(R_*.8)};
+  joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);mv(e)};joy.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
+  joy.onpointerup=joy.onpointercancel=()=>{jid=null;jx=jy=0;knob.style.left='37px';knob.style.top='37px'};
+  let drag=null;const cv=$('#cv');cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;camYaw-=(e.clientX-drag.x)*.006;camPitch=Math.max(.05,Math.min(1.1,camPitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}};cv.onpointerup=()=>drag=null;
+  addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+  const bk=$('#brake');bk.onpointerdown=()=>brake=true;bk.onpointerup=bk.onpointercancel=()=>brake=false}
+function bindUI(){$('#menu').onclick=menuModal;$('#home').onclick=()=>fullMap(true);$('#mm').onclick=()=>fullMap(false);$('#act').onclick=doAct;$('#exitcar').onclick=exitCar}
+
+/* ---------- game loop ---------- */
+function collide(x,z,r=.5){const all=inHouse?[]:colliders.concat(houseColl);for(const c of all){if(x>c.x1-r&&x<c.x2+r&&z>c.z1-r&&z<c.z2+r){const dl=x-(c.x1-r),dr=(c.x2+r)-x,dt=z-(c.z1-r),db=(c.z2+r)-z,m=Math.min(dl,dr,dt,db);if(m===dl)x=c.x1-r;else if(m===dr)x=c.x2+r;else if(m===dt)z=c.z1-r;else z=c.z2+r}}
+  if(inHouse){x=Math.max(4994,Math.min(5006,x));z=Math.max(-6.2,Math.min(6.2,z))}else{x=Math.max(-300,Math.min(300,x));z=Math.max(-300,Math.min(300,z))}return[x,z]}
+let last=performance.now();
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;
+  let ix=jx,iy=jy;if(keys.w||keys.arrowup)iy=1;if(keys.s||keys.arrowdown)iy=-1;if(keys.a||keys.arrowleft)ix=-1;if(keys.d||keys.arrowright)ix=1;
+  if(inCar){const th=iy;vel+=th*14*dt;vel*=brake||keys[' ']?Math.pow(.02,dt):Math.pow(.6,dt)*(th?1.04:1);vel=Math.max(-8,Math.min(26,vel));if(Math.abs(vel)>.3)heading-=ix*1.6*dt*Math.sign(vel)*Math.min(1,Math.abs(vel)/6);
+    let nx=px+Math.sin(heading)*vel*dt,nz=pz+Math.cos(heading)*vel*dt;const c=collide(nx,nz,1.4);if(c[0]!==nx||c[1]!==nz)vel*=.3;px=c[0];pz=c[1];carMesh.position.set(px,0,pz);carMesh.rotation.y=heading;player.visible=false;
+    camYaw=lerpAng(camYaw,heading+Math.PI,dt*2)}
+  else{const m=Math.hypot(ix,iy);if(m>.05){const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);const dx=fx*iy+rx*ix,dz=fz*iy+rz*ix,l=Math.hypot(dx,dz),sp=(keys.shift?9:5.2)*Math.min(1,m);const c=collide(px+dx/l*sp*dt,pz+dz/l*sp*dt);px=c[0];pz=c[1];face=Math.atan2(dx,dz);player.userData.w=(player.userData.w||0)+dt*10}
+    player.rotation.y=lerpAng(player.rotation.y,face,dt*12);player.position.set(px,0,pz);player.visible=true}
+  // camera
+  const dist=inCar?10:(inHouse?6:7),h=Math.sin(camPitch)*dist+1.5,fd=Math.cos(camPitch)*dist;CAM.position.set(px+Math.sin(camYaw)*fd,h,pz+Math.cos(camYaw)*fd);if(inHouse)CAM.position.z=Math.min(CAM.position.z,6.8);CAM.lookAt(px,1.4,pz);
+  // others
+  for(const k in others){const o=others[k];o.m.position.x+=(o.tx-o.m.position.x)*Math.min(1,dt*8);o.m.position.z+=(o.tz-o.m.position.z)*Math.min(1,dt*8);o.m.rotation.y=lerpAng(o.m.rotation.y,o.try,dt*8)}
+  // health
+  const tickS=+W.config.hpTickSeconds||6;if(t-lastTick>tickS*1000){lastTick=t;hp=Math.max(0,hp-1);updHud();if(hp===0)faint()}
+  // interactions
+  computeAct();drawMini();R.render(S,CAM)}
+function drag_active(){return false}
+function lerpAng(a,b,t){let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*Math.min(1,t)}
+function faint(){toast('You collapsed! Taken to hospital 🏥',3000);if(inCar)exitCar();if(inHouse)exitHouse();const h=W.specials.find(s=>s.type==='hospital')||{x:0,z:0};px=h.x;pz=h.z+10;hp=40;updHud()}
+function updHud(){$('#hpn').textContent=Math.round(hp);$('#cashn').textContent=me.cash;const b=$('#hpb');b.style.width=hp+'%';b.style.background=hp>50?'#3ecf6e':hp>25?'#e0b33c':'#e24b4b'}
+
+/* ---------- interactions ---------- */
+let curAct=null;
+function computeAct(){let best=null,bd=1e9;const a=$('#act');
+  if(inCar){a.classList.add('hidden');$('#brake').classList.remove('hidden');$('#exitcar').classList.remove('hidden');return}
+  $('#brake').classList.add('hidden');$('#exitcar').classList.add('hidden');
+  if(inHouse){const d=Math.hypot(px-5000,pz-6);if(d<3.5)best={label:'Exit house',fn:exitHouse};}
+  else{W.specials.forEach(sp=>{const d=Math.hypot(px-sp.x,pz-(sp.z+9));if(d<6&&d<bd){bd=d;best={label:({hospital:'Talk to Doctor',police:'Talk to Police',food:'Order Food',restaurant:'Order (Restaurant)',garage:'Showroom',jobs:'Job Center'})[sp.type]||sp.name,fn:()=>special(sp)}}});
+    W.plots.forEach(p=>{const o=owners[p.id];if(!o)return;const d=Math.hypot(px-p.x,pz-(p.z+6));if(d<4&&d<bd){bd=d;best={label:o.nick===me.nick?'Enter my home':'Enter '+o.nick+"'s home",fn:()=>enterHouse(p.id)}}})}
+  curAct=best;if(best){a.textContent=best.label;a.classList.remove('hidden')}else a.classList.add('hidden')}
+function doAct(){if(curAct)curAct.fn()}
+function special(sp){({hospital:hospitalUI,police:policeUI,food:()=>orderUI(sp),restaurant:()=>orderUI(sp),garage:garageUI,jobs:jobsUI})[sp.type](sp)}
+async function setUser(r){if(r.err){toast(r.err,3000);return false}me=r.user;hp=me.hp;updHud();return true}
+function hospitalUI(){modal(`<h2>🏥 ${W.specials.find(s=>s.type=='hospital').name}</h2><p>👨‍⚕️ Doctor: "Let me treat you." Treatment fee: ₹${W.config.hospitalFee}</p><div style="text-align:center"><button class="btn" onclick="heal()">Treat me (full health)</button></div>`)}
+window.heal=async()=>{if(await setUser(await api('heal',{token}))){toast('Fully healed ❤');closeModal()}};
+function policeUI(){modal(`<h2>🚓 Police Station</h2><p>👮 Officer: "Stay safe in Kerala 2050. Show your Citizen ID if asked."</p><div style="text-align:center"><button class="btn" onclick="idModal()">Show my Citizen ID</button></div>`)}
+function orderUI(sp){const items=W.menu.filter(m=>m.place===sp.type);const q={};
+  const draw=()=>{let tot=0;items.forEach(i=>tot+=i.price*(q[i.id]||0));modal(`<h2>${ICON[sp.type]} ${sp.name}</h2><small>Take your order — your cash: ₹${me.cash}</small>`+items.map(i=>`<div class="row"><div><b>${i.name}</b><small>₹${i.price} · ❤ +${i.heal}</small></div><div class="qty"><button onclick="qty('${i.id}',-1)">−</button> <b>${q[i.id]||0}</b> <button onclick="qty('${i.id}',1)">+</button></div></div>`).join('')+`<div style="text-align:center"><p>Total ₹${tot}</p><button class="btn" onclick="placeOrder()">Place order</button></div>`)};
+  window.qty=(id,d)=>{q[id]=Math.max(0,(q[id]||0)+d);draw()};window.placeOrder=async()=>{if(await setUser(await api('order',{token,items:q,place:sp.name}))){toast('Order served! 😋');closeModal()}};draw()}
+function garageUI(){const owned=id=>{const c=W.cars.find(x=>x.id===id);return c.price===0||me.cars.includes(id)};
+  modal(`<h2>🚗 Car Showroom</h2><small>Cash ₹${me.cash} — need more cash? Visit the Job Center 💼</small>`+W.cars.map(c=>`<div class="row"><div><b>${c.name}</b><small>${owned(c.id)?'Owned':'₹'+c.price}</small></div>${owned(c.id)?`<button class="btn" style="margin:0" onclick="drive('${c.id}')">Drive</button>`:`<button class="btn sec" style="margin:0" onclick="buy('${c.id}')">Buy</button>`}</div>`).join(''))}
+window.buy=async id=>{if(await setUser(await api('buycar',{token,carId:id}))){toast('Car purchased! 🎉');garageUI()}};
+window.drive=id=>{closeModal();const c=W.cars.find(x=>x.id===id);if(carMesh)S.remove(carMesh);carMesh=makeCar(c.color);carMesh.position.set(px+4,0,pz+4);S.add(carMesh);px+=4;pz+=4;heading=0;vel=0;inCar=c.id;ownedCarId=c.id;toast('Driving '+c.name)};
+function exitCar(){if(!inCar)return;inCar=null;px+=Math.cos(heading)*3;pz-=Math.sin(heading)*3;vel=0;S.remove(carMesh);carMesh=null;ownedCarId=''}
+function jobsUI(){modal(`<h2>💼 Job Center</h2><small>Work to earn cash. Cash buys premium cars and food!</small>`+W.jobs.map(j=>`<div class="row"><div><b>${j.name}</b><small>₹${j.pay} · ${j.tasks} taps</small><small>${j.how}</small></div><button class="btn" style="margin:0" onclick="work('${j.id}')">Start</button></div>`).join(''))}
+window.work=id=>{const j=W.jobs.find(x=>x.id===id);let n=0;const draw=()=>modal(`<h2>${j.name}</h2><p>${j.how}</p><div class="bar" style="height:16px"><i style="width:${n/j.tasks*100}%;background:#f5c98a"></i></div><div style="text-align:center"><p>${n} / ${j.tasks}</p><button class="btn" id="wk">WORK</button></div>`);
+  draw();window.wtap=async()=>{n++;if(n>=j.tasks){const r=await api('work',{token,jobId:id});if(await setUser(r)){toast('Earned ₹'+r.paid+' 💰');closeModal()}else closeModal()}else draw();$('#wk')&&($('#wk').onclick=window.wtap)};$('#wk').onclick=window.wtap};
+
+/* ---------- menu, insta, ID ---------- */
+function menuModal(){const st={none:'Not added',pending:'Waiting for approval',approved:'Approved ✅',rejected:'Rejected ❌'}[me.instaStatus];
+  modal(`<h2>Menu</h2><div class="row"><div><b>Instagram ID</b><small>${me.insta?'@'+me.insta+' · ':''}${st}</small></div><button class="btn sec" style="margin:0" onclick="instaModal()">Edit</button></div>
+  <div class="row"><div><b>Citizen ID</b><small>Photo &amp; details</small></div><button class="btn sec" style="margin:0" onclick="idModal()">Open</button></div>
+  <div class="row"><div><b>How to earn cash</b><small>Jobs at the Job Center</small></div><button class="btn sec" style="margin:0" onclick="earnInfo()">Info</button></div>
+  <div class="row"><div><b>Cash ₹${me.cash}</b><small>Health ❤ ${Math.round(hp)}</small></div></div>`)}
+window.earnInfo=()=>modal('<h2>💰 How to earn cash</h2>'+W.jobs.map(j=>`<div class="row"><div><b>${j.name} — ₹${j.pay}</b><small>${j.how}</small></div></div>`).join('')+'<p>Go to the 💼 Job Center on the map, start a job, finish the taps and get paid. Then buy premium cars at the 🚗 Showroom.</p>');
+window.instaModal=()=>modal(`<h2>Instagram ID</h2><p>Enter your Instagram username. After the admin approves it, you get a house on the map with your name.</p><input id="ig" type="text" placeholder="username" value="${me.insta||''}" style="max-width:100%"><div style="text-align:center"><button class="btn" onclick="sendInsta()">Submit</button></div>`);
+window.sendInsta=async()=>{if(await setUser(await api('insta',{token,insta:$('#ig').value}))){toast('Submitted! Wait for admin approval');closeModal()}};
+window.idModal=()=>{const c=me.citizen;modal(`<h2>🪪 Citizen ID</h2><div class="idc">${c.photo?`<img src="${c.photo}">`:'<div class="ph">No photo</div>'}<div><b>${W.config.gameName}</b><br>ID: ${c.id}<br>Name: ${c.name||'-'}<br>DOB: ${c.dob||'-'}<br>Home: ${me.plot&&me.instaStatus=='approved'?'Plot '+me.plot:'-'}<br>${c.about||''}</div></div>
+  <p style="margin-top:12px"><input id="cn" type="text" placeholder="Full name" value="${c.name||''}" style="max-width:100%"><br><br><input id="cdob" type="text" placeholder="Date of birth (DD/MM/YYYY)" value="${c.dob||''}" style="max-width:100%"><br><br><input id="cab" type="text" placeholder="About you" value="${c.about||''}" style="max-width:100%"><br><br><input id="cf" type="file" accept="image/*" style="touch-action:auto"></p><div style="text-align:center"><button class="btn" onclick="saveId()">Save details</button></div>`)};
+window.saveId=async()=>{const o={name:$('#cn').value,dob:$('#cdob').value,about:$('#cab').value};const f=$('#cf').files[0];
+  const go=async()=>{if(await setUser(await api('me',{token,citizen:o}))){toast('Saved ✅');idModal()}};
+  if(!f)return go();const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=180;c.height=220;const x=c.getContext('2d');const s=Math.max(180/im.width,220/im.height);x.drawImage(im,(180-im.width*s)/2,(220-im.height*s)/2,im.width*s,im.height*s);o.photo=c.toDataURL('image/jpeg',.7);go()};im.src=URL.createObjectURL(f)};
+
+/* ---------- maps ---------- */
+function drawMapTo(cv,cx,cz,span,labels){const x=cv.getContext('2d'),w=cv.width,k=w/span,X=v=>(v-cx)*k+w/2,Z=v=>(v-cz)*k+w/2;
+  x.fillStyle='#4f7a38';x.fillRect(0,0,w,w);x.fillStyle='#2d3236';for(let i=-240;i<=240;i+=60){x.fillRect(X(i-5),0,10*k,w);x.fillRect(0,Z(i-5),w,10*k)}
+  W.plots.forEach(p=>{const o=owners[p.id];x.fillStyle=o?'#f59e0b':'#7a9a5e';x.fillRect(X(p.x-4),Z(p.z-4),8*k,8*k);if(labels&&o){x.fillStyle='#fff';x.font='bold 11px system-ui';x.fillText(o.nick,X(p.x)-10,Z(p.z)-6)}});
+  W.specials.forEach(s=>{x.fillStyle=COL[s.type];x.fillRect(X(s.x-8),Z(s.z-6),16*k,12*k);x.font=(labels?18:11)+'px system-ui';x.fillText(ICON[s.type],X(s.x)-8,Z(s.z)+6)});
+  for(const k2 in others){const o=others[k2];if(o.inH)continue;x.fillStyle='#ffd23f';x.beginPath();x.arc(X(o.m.position.x),Z(o.m.position.z),labels?6:4,0,7);x.fill();if(labels){x.fillStyle='#fff';x.font='bold 11px system-ui';x.fillText(k2,X(o.m.position.x)+7,Z(o.m.position.z)+4)}}
+  const mx=inHouse?savedPos.x:px,mz=inHouse?savedPos.z:pz;x.fillStyle='#4aa8ff';x.beginPath();x.arc(X(mx),Z(mz),labels?8:5,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();return{X,Z}}
+let mmT=0;function drawMini(){if(performance.now()-mmT<120)return;mmT=performance.now();drawMapTo($('#mmc'),inHouse?savedPos.x:px,inHouse?savedPos.z:pz,150,false)}
+function fullMap(home){const mp=W.plots.find(p=>p.id===me.plot);if(home&&!(mp&&me.instaStatus==='approved'))toast('No home yet — add your Instagram ID and wait for approval',3500);
+  modal(`<h2>${home?'My Home':'Map'}</h2><canvas id="fm" width="640" height="640" style="width:100%;border-radius:12px"></canvas><small>🔵 You · 🟡 Players · 🟧 Houses</small>`);
+  let span=home&&mp?120:520;const cx=home&&mp?mp.x:0,cz=home&&mp?mp.z:0;const cv=$('#fm');const d=drawMapTo(cv,cx,cz,span,true);
+  if(home&&mp){const x=cv.getContext('2d');x.strokeStyle='#f43f5e';x.lineWidth=4;x.beginPath();x.arc(d.X(mp.x),d.Z(mp.z),22,0,7);x.stroke();x.fillStyle='#fff';x.font='bold 18px system-ui';x.fillText('My Home',d.X(mp.x)-34,d.Z(mp.z)-28)}}
+
+/* ---------- network ---------- */
+async function net(){if(!started||!player)return;const r=await api('state',{token,x:px,z:pz,ry:inCar?heading:player.rotation.y,in:inHouse,car:inCar?(W.cars.find(c=>c.id===inCar)||{}).color:'',hp});if(r.err)return;
+  me=r.me;$('#cashn').textContent=me.cash;$('#online').textContent='● '+(r.online)+' online';
+  const k=JSON.stringify(r.owners);if(k!==ownersKey){ownersKey=k;owners=r.owners;buildHouses()}
+  const seen=new Set();r.players.forEach(p=>{seen.add(p.nick);let o=others[p.nick];if(!o){const m=new THREE.Group();const ch=makeChar(p.g||'male',p.skin,p.shirt);m.add(ch);const t=tag(p.nick);t.position.set(0,2.7,0);t.scale.set(2.2,.42,1);m.add(t);m.position.set(p.x,0,p.z);S.add(m);o=others[p.nick]={m,ch,car:null,carC:''}}
+    o.tx=p.x;o.tz=p.z;o.try=p.ry;o.inH=!!p.in;const same=(p.in||'')===(inHouse||'');o.m.visible=same;
+    if(p.car&&o.carC!==p.car){if(o.car)o.m.remove(o.car);o.car=makeCar(p.car);o.m.add(o.car);o.carC=p.car}if(!p.car&&o.car){o.m.remove(o.car);o.car=null;o.carC=''}o.ch.visible=!p.car;
+    if(o.inH&&!o.m.visible)return});
+  for(const k2 in others)if(!seen.has(k2)){S.remove(others[k2].m);delete others[k2]}}
+</script></body></html>
