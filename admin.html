@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Control</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f1a1f;color:#e8f1ee;padding:12px}
+h1{font-size:20px;margin:0 0 10px}h3{margin:18px 0 8px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+button{background:#1d3a38;color:#e8f1ee;border:1px solid #3d6b63;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
+button.on{background:#f5c98a;color:#222}button.g{background:#2f8f5b}button.r{background:#a83a3a}
+input,select{background:#162a2c;color:#fff;border:1px solid #3d6b63;border-radius:6px;padding:6px;width:100%;min-width:70px}
+table{border-collapse:collapse;width:100%}td,th{padding:4px;border-bottom:1px solid #263f40;font-size:13px;text-align:left;vertical-align:middle}
+.wrap{overflow-x:auto}.card{background:#14262a;border:1px solid #2c4a4a;border-radius:10px;padding:12px;margin-bottom:12px}
+img.ph{width:50px;height:50px;object-fit:cover;border-radius:6px}.st{padding:2px 8px;border-radius:10px;font-size:12px}
+.pending{background:#c98a1a}.approved{background:#2f8f5b}.rejected{background:#a83a3a}.none{background:#555}
+</style></head><body>
+<h1>⚙️ Admin Control Panel</h1>
+<div id="app"></div>
+<script>
+let PW=sessionStorage.pw||'';let D=null;let tab='settings';
+const $=s=>document.querySelector(s);
+async function api(p,b){const r=await fetch('/api/admin/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','x-admin':PW},body:b?JSON.stringify(b):undefined});if(r.status==401){PW='';sessionStorage.pw='';return {err:'auth'}}return r.json()}
+async function load(){D=await api('all');if(D.err){login();return}render()}
+function login(){$('#app').innerHTML='<div class=card style="max-width:340px"><p>Admin password</p><input id=pw type=password><br><br><button onclick="PW=$(\'#pw\').value;sessionStorage.pw=PW;load()">Login</button></div>'}
+const LISTS={
+ cars:[['name','Name'],['price','Price','number'],['color','Color','color']],
+ jobs:[['name','Job name'],['pay','Pay','number'],['tasks','Taps needed','number'],['how','How it works / how to earn']],
+ menu:[['place','Place',['food','restaurant']],['name','Item'],['price','Price','number'],['heal','Health +','number']],
+ specials:[['type','Type',['hospital','police','food','restaurant','garage','jobs']],['name','Name'],['x','X','number'],['z','Z','number']],
+ plots:[['x','X','number'],['z','Z','number']]
+};
+function render(){
+ const tabs=['settings','users','cars','jobs','menu','specials','plots','orders'];
+ let h='<div class=tabs>'+tabs.map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';render()">${t}</button>`).join('')+`<button onclick="load()">↻ Refresh</button></div><div>Online now: <b>${D.online}</b> · Players: <b>${D.users.length}</b></div>`;
+ if(tab=='settings'){const c=D.config;h+=`<div class=card><h3>Game settings</h3>
+ <p>Game name<input id=c_gameName value="${c.gameName}"></p><p>Tagline<input id=c_tagline value="${c.tagline}"></p>
+ <p>Accent color<input id=c_accent type=color value="${c.accent}"></p><p>Hospital fee<input id=c_hospitalFee type=number value="${c.hospitalFee}"></p>
+ <p>Health drops 1 every (seconds)<input id=c_hpTickSeconds type=number value="${c.hpTickSeconds}"></p><p>Start cash for new players<input id=c_startCash type=number value="${c.startCash}"></p>
+ <button class=g onclick="saveCfg()">Save</button></div>`}
+ if(tab=='users')h+=usersHtml();
+ if(LISTS[tab])h+=listHtml(tab);
+ if(tab=='orders')h+=`<div class=card><button class=r onclick="api('clearorders',{}).then(load)">Clear all</button><div class=wrap><table><tr><th>Time</th><th>Player</th><th>Place</th><th>Items</th><th>Total</th></tr>${D.orders.map(o=>`<tr><td>${o.time.slice(0,16).replace('T',' ')}</td><td>${o.nick}</td><td>${o.place}</td><td>${o.items}</td><td>${o.total}</td></tr>`).join('')}</table></div></div>`;
+ $('#app').innerHTML=h}
+async function saveCfg(){const o={};['gameName','tagline','accent','hospitalFee','hpTickSeconds','startCash'].forEach(k=>{let v=$('#c_'+k).value;if(['hospitalFee','hpTickSeconds','startCash'].includes(k))v=+v;o[k]=v});await api('config',o);alert('Saved');load()}
+function usersHtml(){
+ const us=[...D.users].sort((a,b)=>(a.instaStatus=='pending'?0:1)-(b.instaStatus=='pending'?0:1));
+ return `<div class=card><h3>Players &amp; Instagram approvals</h3><div class=wrap><table><tr><th>Photo</th><th>Nick</th><th>Instagram</th><th>Status</th><th>Plot</th><th>Cash</th><th>Citizen ID / Name / DOB</th><th></th></tr>`+
+ us.map((u,i)=>`<tr><td>${u.citizen.photo?`<img class=ph src="${u.citizen.photo}">`:'-'}</td><td>${u.nick}</td><td>${u.insta?`<a style="color:#f5c98a" target=_blank href="https://instagram.com/${u.insta}">@${u.insta}</a>`:'-'}</td>
+ <td><span class="st ${u.instaStatus}">${u.instaStatus}</span></td><td>${u.plot||'-'}</td>
+ <td><input id=cash${i} type=number value="${u.cash}" style="width:80px"></td>
+ <td><input id=cn${i} value="${u.citizen.name||''}" placeholder=name><input id=cd${i} value="${u.citizen.dob||''}" placeholder="dob"><input id=ci${i} value="${u.citizen.id}" placeholder=ID></td>
+ <td style="white-space:nowrap"><button class=g onclick="uact('${u.nick}',${i},'approve')">Approve</button> <button class=r onclick="uact('${u.nick}',${i},'reject')">Reject</button> <button onclick="uact('${u.nick}',${i},'')">Save</button> <button class=r onclick="if(confirm('Delete?'))uact('${u.nick}',${i},'delete')">Del</button></td></tr>`).join('')+`</table></div></div>`}
+async function uact(nick,i,action){await api('user',{nick,action,patch:{cash:$('#cash'+i).value,citizen:{name:$('#cn'+i).value,dob:$('#cd'+i).value,id:$('#ci'+i).value}}});load()}
+function cell(t,f,v,i){const [k,,ty]=f;if(Array.isArray(ty))return `<select data-k="${k}">${ty.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`;return `<input data-k="${k}" type="${ty||'text'}" value="${v??''}">`}
+function listHtml(t){const F=LISTS[t];return `<div class=card><h3>${t}</h3><div class=wrap><table id=tbl><tr>${F.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr>${D[t].map(it=>row(t,it)).join('')}</table></div><br><button onclick="addRow('${t}')">+ Add</button> <button class=g onclick="saveList('${t}')">Save all</button></div>`}
+function row(t,it){const F=LISTS[t];return `<tr data-id="${it.id||''}">${F.map(f=>`<td>${cell(t,f,it[f[0]])}</td>`).join('')}<td><button class=r onclick="this.closest('tr').remove()">✕</button></td></tr>`}
+function addRow(t){const tmp=document.createElement('table');const def={};LISTS[t].forEach(f=>def[f[0]]=Array.isArray(f[2])?f[2][0]:f[2]=='number'?0:f[2]=='color'?'#888888':'');tmp.innerHTML=row(t,def);$('#tbl').appendChild(tmp.querySelector('tr'))}
+async function saveList(t){const items=[...document.querySelectorAll('#tbl tr[data-id]')].map(tr=>{const o={id:tr.dataset.id};tr.querySelectorAll('[data-k]').forEach(e=>{o[e.dataset.k]=e.type=='number'?+e.value:e.value});return o});await api('list',{key:t,items});alert('Saved. Players see changes after reload.');load()}
+load();
+</script></body></html>
